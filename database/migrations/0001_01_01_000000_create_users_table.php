@@ -14,10 +14,16 @@ return new class extends Migration
         Schema::create('users', function (Blueprint $table) {
             $table->id();
             $table->string('name');
+            // Телефон хранится нормализованным: ровно 11 цифр, формат 7XXXXXXXXXX.
+            $table->char('phone', 11)->unique();
+            // Email храним в нижнем регистре, поэтому поиск без учёта регистра — простое равенство.
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            // Значения из App\Enums\UserRole.
+            $table->string('role', 20)->default('user')->index();
             $table->rememberToken();
+            // created_at = дата регистрации.
             $table->timestamps();
         });
 
