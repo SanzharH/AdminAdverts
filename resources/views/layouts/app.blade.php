@@ -13,6 +13,7 @@
 
         <nav class="nav">
             <a href="{{ route('home') }}" @class(['is-active' => request()->routeIs('home')])>Главная</a>
+            <a href="{{ route('categories.index') }}" @class(['is-active' => request()->routeIs('categories.*')])>Категории</a>
         </nav>
 
         <div class="header__user">
