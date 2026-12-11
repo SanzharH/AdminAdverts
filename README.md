@@ -1,58 +1,142 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Гик-барахолка — админ-панель модератора
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Учебный проект «Admin adverts» на Laravel 13. **Вариант 7.**
 
-## About Laravel
+| Параметр варианта | Значение |
+|---|---|
+| Платные услуги | `top` — 5 дн. / 1000 ₸, `highlight` — 14 дн. / 1200 ₸, `urgent` — 2 дн. / 400 ₸ |
+| Главная | топ-10 опубликованных по цене; при равной цене — позже опубликованное выше |
+| Блокировка входа | 5 неудачных попыток → 15 минут, ключ «логин + IP» |
+| CSV | разделитель `,`, дата `ДД.ММ.ГГГГ`, часовой пояс Asia/Almaty |
+| Доп. правило П7 | модератор не может менять статус объявления, автор которого — модератор (кнопки неактивны, прямой запрос → 403 через Policy) |
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Все параметры варианта собраны в [`config/adverts.php`](config/adverts.php).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Стек
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- PHP 8.5, Laravel 13, MySQL 8.4 (InnoDB, utf8mb4).
+- Без фронтенд-сборки: Blade + обычный CSS ([`public/css/admin.css`](public/css/admin.css)), модальные окна на `<dialog>`.
+- Тесты — PHPUnit на отдельной MySQL-базе.
 
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Установка
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone <репозиторий> && cd AdminAdverts
+composer install
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+В `.env` указать подключение к MySQL (`DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`), создать базы:
 
-## Contributing
+```sql
+CREATE DATABASE adminAdverts      CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE adminAdverts_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; -- для тестов
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Дальше один из двух вариантов:
 
-## Code of Conduct
+```bash
+php artisan migrate --seed          # схема + демо-данные (1000 объявлений, ~1 с)
+# или
+mysql -u root < database/DB_DUMP.sql   # готовый дамп: схема и те же данные
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Запуск:
 
-## Security Vulnerabilities
+```bash
+php artisan serve        # http://localhost:8000
+php artisan test         # 66 тестов
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Нагрузочные данные (+50 000 объявлений, ~27 с): `php artisan db:seed --class=LoadTestSeeder`.
 
-## License
+### Учётные записи (пароль у всех `Geek#2026`)
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| Роль | Email | Телефон |
+|---|---|---|
+| Модератор | moderator@geek.test | +7 (700) 000-00-01 |
+| Модератор 2 (для П7) | moderator2@geek.test | +7 (700) 000-00-03 |
+| Обычный пользователь (вход запрещён) | user@geek.test | +7 (700) 000-00-02 |
+
+Войти можно по email (без учёта регистра) или по телефону в любом формате: `8 700 000 00 01`, `+7(700)000-00-01`, `7000000001`.
+
+## Что сделано
+
+**Вход и доступ**
+- [x] Вход по email или телефону, только для модераторов; одинаковая ошибка «Неверный логин или пароль» для любых причин отказа.
+- [x] Блокировка после 5 ошибок на 15 минут по ключу «логин + IP», с остатком времени в сообщении; другой IP не блокируется.
+- [x] Выход только POST-запросом с CSRF; модератор, у которого отобрали роль, разлогинивается при следующем запросе.
+
+**Главная**
+- [x] Счётчики объявлений по статусам и пользователей по ролям, топ-10 по цене (вариант 7), статистика услуг и выручка за месяц (границы месяца — по Алматы), последние экспорты.
+
+**Категории**
+- [x] Дерево из двух уровней, создание/редактирование/удаление; slug генерируется транслитом и не меняется при переименовании (`aksessuary`, `aksessuary-2`).
+- [x] Уникальность имени в пределах родителя, в том числе среди корневых — на уровне БД (уникальный индекс по сгенерированной колонке `parent_key = IFNULL(parent_id, 0)`).
+- [x] Нельзя удалить категорию с подкатегориями или объявлениями — понятное сообщение с количеством.
+
+**Пользователи**
+- [x] Список с поиском по ID, телефону (любой формат), email; сортировка по ID и числу опубликованных объявлений; `5abc` не находит пользователя №5, `/users/5abc` → 404.
+- [x] Карточка пользователя со счётчиками по статусам и его объявлениями.
+
+**Объявления**
+- [x] Список: фильтры по статусам, категории (корневая включает подкатегории), цене, дате создания (календарные дни по Алматы), наличию активных услуг; поиск по словам в заголовке, тексте, категории и имени автора с экранированием `%`, `_`, `\`; сортировка по дате, цене, просмотрам со стабильным порядком; пагинация по 20 с сохранением фильтров.
+- [x] Некорректные параметры фильтров отбрасываются с предупреждением, без ошибки 500.
+- [x] Не больше 8 SQL-запросов на страницу при любом числе строк (JOIN + подзапросы вместо N+1; проверено тестом).
+- [x] Страница объявления: фото с увеличением, автор со счётчиками, история статусов, услуги со всеми состояниями.
+- [x] Смена статуса в транзакции с `lockForUpdate()`: проверка «статус уже изменён другим модератором», только разрешённые переходы, причина отклонения не короче 10 символов, заполнение `published_at`, запись в историю; при `published → declined` отключаются активные и запланированные услуги.
+- [x] П7 через `AdvertPolicy::changeStatus` — неактивные кнопки с подсказкой и 403 на прямой запрос.
+
+**Платные услуги**
+- [x] Подключение только к опубликованному объявлению; услуга того же типа продлевается (новая запись начинается с окончания последней), цена копируется из тарифа.
+- [x] Ручное отключение сохраняет запись, дату и автора отключения, заодно отменяет запланированные продления того же типа.
+
+**CSV-экспорт**
+- [x] Те же фильтры и порядок, что в списке; `streamDownload` + чтение порциями; UTF-8 BOM, разделитель `,`, дата `ДД.ММ.ГГГГ` по Алматы; имя `export_adverts_YYYY-MM-DD_HH-mm.csv`; запись в `export_logs`.
+- [x] 51 000 строк выгружаются при `memory_limit=128M`, пиковая память — 16 MB, ~14 с.
+
+**Прочее**
+- [x] Даты хранятся в UTC (сессия MySQL `+00:00`), показываются по Алматы.
+- [x] Сидеры с контрольными записями из задания, нагрузочный сидер на 50 000 объявлений.
+- [x] 66 feature/unit-тестов.
+- [x] `database/DB_DUMP.sql`, `database/ERD.png` (исходник — `database/ERD.html`).
+
+## Что не сделано / отличия от задания
+
+- **Laravel Debugbar не установлен** в репозиторий: установка из среды разработки была заблокирована. Поставить: `composer require barryvdh/laravel-debugbar --dev` (включается при `APP_DEBUG=true`). Число запросов на странице списка дополнительно проверяется тестом `AdvertListTest`.
+- **Экспорт читает данные не через `lazyById()`.** `lazyById` всегда сортирует по `id`, а выгрузка должна сохранять выбранную сортировку. Поэтому `AdvertListQuery::lazyInOrder()` использует тот же приём keyset-пагинации, но по паре «колонка сортировки + id» — так же не замедляется к концу файла и не теряет строки при равных значениях (проверено тестом с порцией по 2 строки).
+- Причина обязательна при любом отклонении, в том числе `published → declined` (в задании минимальная длина указана для перехода из модерации).
+- Регистронезависимый поиск обеспечивается collation `utf8mb4_unicode_ci`, без `LOWER()`, чтобы не терять индексы.
+
+## Принятые решения
+
+**Структура кода.** Валидация — только в Form Request, права — в Policy (`Gate::authorize` в контроллерах), бизнес-логика — в сервисах и Query-классах:
+`AdvertListQuery` (список и экспорт), `AdvertStatusService`, `PaidServiceManager`, `AdvertExporter`, `LoginModerator`, `CategoryService`, `UserService`, `DashboardService`.
+
+**Конкурентность.** Смена статуса и операции с услугами блокируют строку объявления (`SELECT … FOR UPDATE`). Второй модератор ждёт окончания транзакции первого и получает ошибку, если статус уже не тот, что он видел на странице (поле `expected_status` в форме).
+
+**Состояние услуги** не хранится, а вычисляется: отключена (`cancelled_at` заполнено) → запланирована (`starts_at` в будущем) → активна (`ends_at` в будущем) → истекла. Активные услуги везде выбираются одним scope `AdvertService::active()`.
+
+**ON DELETE.** `restrict` — для связей с историей и деньгами (объявления, услуги, история статусов, журнал экспорта, родитель категории): такие данные нельзя терять молча. `cascade` — фото объявления. `set null` — `advert_services.cancelled_by`.
+
+### Индексы и EXPLAIN
+
+Фильтр «статус + категория» (`status[]=published&category_id=1`, корневая категория вместе с подкатегориями):
+
+```
+table            type    key                                          rows  Extra
+c                ALL     —                                            22    Using where; Using temporary; Using filesort
+pc               eq_ref  PRIMARY                                      1
+adverts          ref     adverts_status_category_id_created_at_index  16    Using where
+u                eq_ref  PRIMARY                                      1
+categories (sub) ref     categories_parent_id_foreign                 4     Using index
+advert_services  ref     advert_services_advert_id_type_ends_at_index 1     Using index condition; Using where
+advert_photos    ref     advert_photos_advert_id_sort_order_index     2     Using filesort
+```
+
+Объявления читаются по составному индексу `(status, category_id, created_at)`; полный просмотр — только у справочника категорий (22 строки). Подзапросы первого фото и активных услуг идут по своим индексам, по одной-две строки на объявление.
+
+## Структура БД
+
+![ERD](database/ERD.png)
