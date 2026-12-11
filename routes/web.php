@@ -19,6 +19,7 @@ Route::middleware(['auth', 'moderator'])->group(function () {
     Route::resource('categories', CategoryController::class)->except('show');
 
     Route::get('/adverts', [AdvertController::class, 'index'])->name('adverts.index');
+    Route::get('/adverts/export', [AdvertController::class, 'export'])->name('adverts.export');
     Route::get('/adverts/{advert}', [AdvertController::class, 'show'])->name('adverts.show');
     Route::post('/adverts/{advert}/status', [AdvertController::class, 'changeStatus'])->name('adverts.status');
 

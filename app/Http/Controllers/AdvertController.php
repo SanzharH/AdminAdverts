@@ -7,11 +7,13 @@ use App\Http\Requests\Advert\ChangeStatusRequest;
 use App\Models\Advert;
 use App\Models\Category;
 use App\Queries\AdvertListQuery;
+use App\Services\AdvertExporter;
 use App\Services\AdvertStatusService;
 use App\Services\UserService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdvertController extends Controller
 {
@@ -30,6 +32,14 @@ class AdvertController extends Controller
             // Все категории одним запросом; дерево собирается в шаблоне.
             'categories' => Category::query()->orderBy('name')->get(['id', 'parent_id', 'name']),
         ]);
+    }
+
+    /** CSV с теми же фильтрами и сортировкой, что и список. */
+    public function export(AdvertIndexRequest $request, AdvertExporter $exporter): StreamedResponse
+    {
+        Gate::authorize('export', Advert::class);
+
+        return $exporter->download($request->filters(), $request->user());
     }
 
     public function show(Advert $advert, UserService $users): View

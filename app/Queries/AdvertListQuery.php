@@ -8,6 +8,8 @@ use App\Models\AdvertService;
 use App\Support\LocalDate;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\LazyCollection;
+use Illuminate\Support\Str;
 
 /**
  * Запрос списка объявлений с фильтрами и сортировкой.
@@ -64,6 +66,53 @@ class AdvertListQuery
         $this->applySort($query, $filters['sort'] ?? null);
 
         return $query;
+    }
+
+    /**
+     * Те же строки и в том же порядке, что и build(), но читаются из БД частями.
+     *
+     * Встроенный lazyById() здесь не подходит: он всегда сортирует по id, а экспорт
+     * должен сохранять выбранную сортировку (цена, просмотры, дата). Поэтому используется
+     * тот же приём, что внутри lazyById, — keyset-пагинация, только по паре
+     * (колонка сортировки, id): следующая порция начинается строго после последней
+     * строки предыдущей. В отличие от OFFSET, это не замедляется к концу и не
+     * пропускает/дублирует строки.
+     *
+     * @return LazyCollection<int, Advert>
+     */
+    public function lazyInOrder(array $filters, int $chunkSize = 1000): LazyCollection
+    {
+        [$column, $direction] = self::SORTS[$filters['sort'] ?? null] ?? self::SORTS['created_desc'];
+        $attribute = Str::after($column, '.');
+        $operator = $direction === 'asc' ? '>' : '<';
+
+        return LazyCollection::make(function () use ($filters, $chunkSize, $column, $attribute, $operator) {
+            $after = null;
+
+            do {
+                $query = $this->build($filters);
+
+                if ($after !== null) {
+                    [$lastValue, $lastId] = $after;
+                    $query->where(fn (Builder $q) => $q
+                        ->where($column, $operator, $lastValue)
+                        ->orWhere(fn (Builder $q) => $q
+                            ->where($column, $lastValue)
+                            ->where('adverts.id', $operator, $lastId)));
+                }
+
+                $chunk = $query->limit($chunkSize)->get();
+
+                foreach ($chunk as $advert) {
+                    yield $advert;
+                }
+
+                if ($chunk->isNotEmpty()) {
+                    $last = $chunk->last();
+                    $after = [$last->getRawOriginal($attribute), $last->id];
+                }
+            } while ($chunk->count() === $chunkSize);
+        });
     }
 
     private function applyFilters(Builder $query, array $filters): void

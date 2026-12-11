@@ -28,6 +28,10 @@
             <h1>Объявления</h1>
             <div class="muted">Найдено: {{ $adverts->total() }}</div>
         </div>
+        <div class="page-head__actions">
+            {{-- Те же фильтры и сортировка, что сейчас на странице; выгружаются все страницы. --}}
+            <a href="{{ route('adverts.export', $filters) }}" class="btn btn-secondary">⬇ Экспорт в CSV ({{ $adverts->total() }})</a>
+        </div>
     </div>
 
     @if ($invalidFilters)
