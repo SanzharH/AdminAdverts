@@ -93,7 +93,7 @@
                         <tr>
                             <td class="muted">{{ $loop->iteration }}</td>
                             <td>
-                                {{ $advert->title }}
+                                <a href="{{ route('adverts.show', $advert) }}">{{ $advert->title }}</a>
                                 <div class="muted">{{ $advert->category->full_name }}</div>
                             </td>
                             <td class="num">{{ Money::format($advert->price) }}</td>

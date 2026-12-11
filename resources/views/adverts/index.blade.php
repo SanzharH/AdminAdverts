@@ -145,7 +145,7 @@
                                 <span class="thumb thumb--empty">нет фото</span>
                             @endif
                         </td>
-                        <td>{{ $advert->title }}</td>
+                        <td><a href="{{ route('adverts.show', $advert) }}">{{ $advert->title }}</a></td>
                         <td>{{ $advert->category_path }}</td>
                         <td class="num">{{ Money::format($advert->price) }}</td>
                         <td>{{ $advert->author_name }}</td>

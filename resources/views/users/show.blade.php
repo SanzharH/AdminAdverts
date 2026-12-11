@@ -61,7 +61,7 @@
                 @forelse ($adverts as $advert)
                     <tr>
                         <td class="muted">{{ $advert->id }}</td>
-                        <td>{{ $advert->title }}</td>
+                        <td><a href="{{ route('adverts.show', $advert) }}">{{ $advert->title }}</a></td>
                         <td>{{ $advert->category->full_name }}</td>
                         <td class="num">{{ Money::format($advert->price) }}</td>
                         <td><span class="badge {{ $advert->status->badgeClass() }}">{{ $advert->status->label() }}</span></td>
