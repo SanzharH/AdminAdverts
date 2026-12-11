@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -14,6 +15,9 @@ Route::middleware(['auth', 'moderator'])->group(function () {
     Route::get('/', HomeController::class)->name('home');
 
     Route::resource('categories', CategoryController::class)->except('show');
+
+    Route::get('/users', [UserController::class, 'index'])->name('users.index');
+    Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
 
     // Только POST: CSRF-токен проверяется middleware группы web.
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');

@@ -2,23 +2,23 @@
 
 namespace App\Providers;
 
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         //
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        //
+        // ID в URL — только цифры. Иначе /users/5abc через route model binding
+        // выполнит WHERE id = '5abc', MySQL приведёт строку к 5 и откроет чужую карточку.
+        Route::pattern('user', '[0-9]+');
+        Route::pattern('category', '[0-9]+');
+        Route::pattern('advert', '[0-9]+');
+        Route::pattern('service', '[0-9]+');
     }
 }
