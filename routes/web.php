@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdvertController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\HomeController;
@@ -15,6 +16,8 @@ Route::middleware(['auth', 'moderator'])->group(function () {
     Route::get('/', HomeController::class)->name('home');
 
     Route::resource('categories', CategoryController::class)->except('show');
+
+    Route::get('/adverts', [AdvertController::class, 'index'])->name('adverts.index');
 
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
     Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');

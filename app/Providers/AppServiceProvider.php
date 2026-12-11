@@ -2,7 +2,10 @@
 
 namespace App\Providers;
 
+use App\Enums\AdvertStatus;
+use App\Models\Advert;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -20,5 +23,10 @@ class AppServiceProvider extends ServiceProvider
         Route::pattern('category', '[0-9]+');
         Route::pattern('advert', '[0-9]+');
         Route::pattern('service', '[0-9]+');
+
+        // Счётчик «на модерации» рядом со ссылкой «Объявления» в шапке — один COUNT на страницу.
+        View::composer('layouts.app', function ($view) {
+            $view->with('moderationCount', Advert::where('status', AdvertStatus::Moderation)->count());
+        });
     }
 }

@@ -17,6 +17,15 @@ enum ServiceType: string
         };
     }
 
+    public function badgeClass(): string
+    {
+        return match ($this) {
+            self::Top => 'badge-primary',
+            self::Highlight => 'badge-warning',
+            self::Urgent => 'badge-danger',
+        };
+    }
+
     /** Срок действия в днях (из config/adverts.php). */
     public function durationDays(): int
     {

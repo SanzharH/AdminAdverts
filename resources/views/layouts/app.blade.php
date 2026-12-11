@@ -14,6 +14,12 @@
         <nav class="nav">
             <a href="{{ route('home') }}" @class(['is-active' => request()->routeIs('home')])>Главная</a>
             <a href="{{ route('categories.index') }}" @class(['is-active' => request()->routeIs('categories.*')])>Категории</a>
+            <a href="{{ route('adverts.index') }}" @class(['is-active' => request()->routeIs('adverts.*')])>
+                Объявления
+                @if ($moderationCount > 0)
+                    <span class="nav__count" title="На модерации">{{ $moderationCount }}</span>
+                @endif
+            </a>
             <a href="{{ route('users.index') }}" @class(['is-active' => request()->routeIs('users.*')])>Пользователи</a>
         </nav>
 

@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Enums\AdvertStatus;
+use App\Enums\ServiceType;
 use Database\Factories\AdvertFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -64,6 +66,30 @@ class Advert extends Model
     public function activeServices(): HasMany
     {
         return $this->hasMany(AdvertService::class)->active();
+    }
+
+    /*
+    | Поля ниже заполняются только в AdvertListQuery (JOIN и подзапросы).
+    */
+
+    /** «Родитель / Категория» из колонок category_name и parent_category_name. */
+    protected function categoryPath(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => $this->parent_category_name
+                ? $this->parent_category_name.' / '.$this->category_name
+                : $this->category_name,
+        );
+    }
+
+    /** @return list<ServiceType> Активные услуги из колонки active_service_codes. */
+    protected function activeServiceTypes(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => $this->active_service_codes
+                ? array_map(ServiceType::from(...), explode(' ', $this->active_service_codes))
+                : [],
+        );
     }
 
     /** История смены статусов, сначала новые. */
